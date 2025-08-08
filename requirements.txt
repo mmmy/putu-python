@@ -1,0 +1,43 @@
+# 富途牛牛期权交易系统依赖
+
+# 富途API
+futu-api>=6.0.0
+
+# Web框架
+flask>=2.3.0
+flask-cors>=4.0.0
+
+# 数据处理
+pandas>=1.5.0
+numpy>=1.24.0
+
+# 配置管理
+pyyaml>=6.0
+python-dotenv>=1.0.0
+
+# HTTP请求
+requests>=2.31.0
+
+# 日志
+loguru>=0.7.0
+
+# 数据库
+# sqlite3  # Python内置，无需安装
+
+# 时间处理
+python-dateutil>=2.8.0
+
+# 数学计算
+scipy>=1.10.0
+
+# 类型检查
+typing-extensions>=4.5.0
+
+# 开发工具
+pytest>=7.0.0
+pytest-cov>=4.0.0
+black>=23.0.0
+flake8>=6.0.0
+
+# 企业微信通知（可选）
+requests-toolbelt>=1.0.0

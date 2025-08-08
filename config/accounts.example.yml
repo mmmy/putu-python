@@ -1,0 +1,99 @@
+# 富途牛牛期权交易系统配置文件示例
+# 复制此文件为 accounts.yml 并填入真实配置
+
+accounts:
+  - name: "demo_account"
+    description: "演示账户（模拟交易）"
+    enabled: true
+    # 富途账户配置
+    futu_config:
+      # 富途账户ID（综合账户-证券）
+      account_id: "demo_account_id"
+      # 交易环境：REAL（真实）或 SIMULATE（模拟）
+      trade_env: "SIMULATE"  # 建议先用模拟环境测试
+      # 交易市场：HK（港股）、US（美股）
+      trade_market: "US"
+      # 交易密码MD5（用于解锁交易）
+      trade_pwd_md5: ""  # 模拟账户可以为空
+    # 企业微信通知配置（可选）
+    wechat_bot:
+      webhook_url: ""
+      enabled: false
+      timeout: 10000
+      retry_count: 3
+      retry_delay: 1000
+
+  - name: "account_1"
+    description: "主交易账户"
+    enabled: false  # 默认禁用，需要配置后启用
+    # 富途账户配置
+    futu_config:
+      # 富途账户ID（综合账户-证券）
+      account_id: "your_account_id_here"
+      # 交易环境：REAL（真实）或 SIMULATE（模拟）
+      trade_env: "SIMULATE"  # 建议先用模拟环境测试
+      # 交易市场：HK（港股）、US（美股）
+      trade_market: "US"
+      # 交易密码MD5（用于解锁交易）
+      trade_pwd_md5: "your_trade_password_md5_here"
+    # 企业微信通知配置（可选）
+    wechat_bot:
+      webhook_url: "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=your_webhook_key"
+      enabled: true
+      timeout: 10000
+      retry_count: 3
+      retry_delay: 1000
+
+  - name: "account_2"
+    description: "备用交易账户"
+    enabled: false
+    futu_config:
+      account_id: "your_backup_account_id"
+      trade_env: "SIMULATE"
+      trade_market: "HK"
+      trade_pwd_md5: "your_backup_password_md5"
+    wechat_bot:
+      enabled: false
+
+# 全局设置
+settings:
+  # OpenD连接配置
+  opend:
+    host: "127.0.0.1"
+    port: 11111
+    # 连接超时时间（秒）
+    connection_timeout: 30
+    # 最大重连尝试次数
+    max_reconnect_attempts: 3
+  
+  # 交易设置
+  trading:
+    # 默认期权类型选择策略
+    default_option_strategy: "delta_based"  # delta_based 或 atm
+    # 默认最小到期天数
+    default_min_expire_days: 7
+    # 默认Delta值（用于期权选择）
+    default_delta: 0.3
+    # 订单超时时间（秒）
+    order_timeout: 30
+    # 是否启用渐进式限价策略
+    enable_progressive_pricing: true
+  
+  # 风控设置
+  risk_control:
+    # 单笔订单最大数量
+    max_order_quantity: 100
+    # 每日最大交易次数
+    max_daily_trades: 50
+    # 是否启用风控检查
+    enable_risk_check: true
+  
+  # 日志设置
+  logging:
+    level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+    # 日志文件路径
+    file_path: "logs/futu_options.log"
+    # 日志文件最大大小（MB）
+    max_file_size: 100
+    # 保留日志文件数量
+    backup_count: 5

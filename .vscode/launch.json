@@ -1,0 +1,115 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "启动富途期权交易系统",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/app.py",
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}",
+                "HOST": "127.0.0.1",
+                "PORT": "3006",
+                "DEBUG": "true",
+                "LOG_LEVEL": "DEBUG"
+            },
+            "args": [],
+            "justMyCode": false,
+            "stopOnEntry": false,
+            "autoReload": {
+                "enable": true
+            }
+        },
+        {
+            "name": "启动系统（使用start.py）",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/start.py",
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}",
+                "HOST": "127.0.0.1",
+                "PORT": "3006",
+                "DEBUG": "true",
+                "LOG_LEVEL": "DEBUG"
+            },
+            "args": [],
+            "justMyCode": false,
+            "stopOnEntry": false
+        },
+        {
+            "name": "运行API测试",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/test_webhook.py",
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}"
+            },
+            "args": [],
+            "justMyCode": false
+        },
+        {
+            "name": "运行完整测试套件",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/tests/test_api.py",
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}"
+            },
+            "args": [],
+            "justMyCode": false
+        },
+        {
+            "name": "调试富途客户端",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/debug_futu_client.py",
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}",
+                "LOG_LEVEL": "DEBUG"
+            },
+            "args": [],
+            "justMyCode": false,
+            "stopOnEntry": true
+        },
+        {
+            "name": "调试期权交易逻辑",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/debug_option_trading.py",
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}",
+                "LOG_LEVEL": "DEBUG"
+            },
+            "args": [],
+            "justMyCode": false,
+            "stopOnEntry": true
+        },
+        {
+            "name": "附加到运行中的进程",
+            "type": "python",
+            "request": "attach",
+            "connect": {
+                "host": "127.0.0.1",
+                "port": 5678
+            },
+            "pathMappings": [
+                {
+                    "localRoot": "${workspaceFolder}",
+                    "remoteRoot": "."
+                }
+            ]
+        }
+    ]
+}

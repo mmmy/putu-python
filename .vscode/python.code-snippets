@@ -1,0 +1,216 @@
+{
+    "富途期权交易日志": {
+        "prefix": "futu-log",
+        "body": [
+            "from src.logger import get_logger",
+            "",
+            "log = get_logger(\"${1:module_name}\")",
+            "",
+            "log.info(\"${2:message}\")"
+        ],
+        "description": "添加富途期权交易系统日志"
+    },
+    
+    "富途客户端初始化": {
+        "prefix": "futu-client",
+        "body": [
+            "from src.futu_client import FutuClient",
+            "from src.logger import get_logger",
+            "",
+            "log = get_logger(\"${1:module_name}\")",
+            "",
+            "try:",
+            "    futu_client = FutuClient()",
+            "    if futu_client.is_connected():",
+            "        log.info(\"富途API连接成功\")",
+            "        ${2:# 在这里添加你的代码}",
+            "    else:",
+            "        log.error(\"富途API连接失败\")",
+            "except Exception as e:",
+            "    log.error(f\"富途客户端初始化失败: {e}\")",
+            "finally:",
+            "    if 'futu_client' in locals():",
+            "        futu_client.close()"
+        ],
+        "description": "初始化富途客户端"
+    },
+    
+    "期权交易参数": {
+        "prefix": "option-params",
+        "body": [
+            "from src.types import OptionTradingParams, TradingDirection, OptionTradingAction, OrderType",
+            "",
+            "trading_params = OptionTradingParams(",
+            "    account_name=\"${1:account_name}\",",
+            "    direction=TradingDirection.${2|BUY,SELL|},",
+            "    action=OptionTradingAction.${3|OPEN_LONG,OPEN_SHORT,CLOSE_LONG,CLOSE_SHORT|},",
+            "    symbol=\"${4:AAPL}\",",
+            "    quantity=${5:1.0},",
+            "    price=${6:None},",
+            "    order_type=OrderType.${7|LIMIT,MARKET|},",
+            "    delta1=${8:0.3},",
+            "    n=${9:7}",
+            ")"
+        ],
+        "description": "创建期权交易参数"
+    },
+    
+    "Webhook信号载荷": {
+        "prefix": "webhook-payload",
+        "body": [
+            "from src.types import WebhookSignalPayload",
+            "from datetime import datetime",
+            "",
+            "payload = WebhookSignalPayload(",
+            "    accountName=\"${1:account_1}\",",
+            "    side=\"${2|buy,sell|}\",",
+            "    exchange=\"${3:NASDAQ}\",",
+            "    period=\"${4:5}\",",
+            "    marketPosition=\"${5|long,short,flat|}\",",
+            "    prevMarketPosition=\"${6|long,short,flat|}\",",
+            "    symbol=\"${7:AAPL}\",",
+            "    price=\"${8:150.50}\",",
+            "    timestamp=str(int(datetime.now().timestamp() * 1000)),",
+            "    size=\"${9:1}\",",
+            "    positionSize=\"${10:1}\",",
+            "    id=\"${11:order_123}\",",
+            "    tv_id=${12:12345},",
+            "    delta1=${13:0.3},",
+            "    n=${14:7}",
+            ")"
+        ],
+        "description": "创建Webhook信号载荷"
+    },
+    
+    "配置管理器": {
+        "prefix": "config-manager",
+        "body": [
+            "from src.config import config_manager",
+            "from src.logger import get_logger",
+            "",
+            "log = get_logger(\"${1:module_name}\")",
+            "",
+            "try:",
+            "    # 加载配置",
+            "    config_manager.load_config()",
+            "    ",
+            "    # 获取启用的账户",
+            "    enabled_accounts = config_manager.get_enabled_accounts()",
+            "    log.info(f\"找到 {len(enabled_accounts)} 个启用的账户\")",
+            "    ",
+            "    # 获取特定账户",
+            "    account = config_manager.get_account_by_name(\"${2:account_name}\")",
+            "    if account:",
+            "        log.info(f\"账户配置: {account.name} - {account.description}\")",
+            "    else:",
+            "        log.error(\"账户不存在\")",
+            "        ",
+            "except Exception as e:",
+            "    log.error(f\"配置加载失败: {e}\")"
+        ],
+        "description": "使用配置管理器"
+    },
+    
+    "数据库操作": {
+        "prefix": "database-op",
+        "body": [
+            "from src.database import db_manager",
+            "from src.logger import get_logger",
+            "",
+            "log = get_logger(\"${1:module_name}\")",
+            "",
+            "try:",
+            "    # 保存交易记录",
+            "    record_id = db_manager.save_trading_record(trading_params, result)",
+            "    log.info(f\"交易记录已保存，ID: {record_id}\")",
+            "    ",
+            "    # 获取交易记录",
+            "    records = db_manager.get_trading_records(account_name=\"${2:account_name}\", limit=10)",
+            "    log.info(f\"获取到 {len(records)} 条交易记录\")",
+            "    ",
+            "except Exception as e:",
+            "    log.error(f\"数据库操作失败: {e}\")"
+        ],
+        "description": "数据库操作"
+    },
+    
+    "企业微信通知": {
+        "prefix": "wechat-notify",
+        "body": [
+            "from src.notifications import send_wechat_notification, send_system_notification",
+            "from src.logger import get_logger",
+            "",
+            "log = get_logger(\"${1:module_name}\")",
+            "",
+            "try:",
+            "    # 发送交易通知",
+            "    success = send_wechat_notification(account, trading_params, result)",
+            "    if success:",
+            "        log.info(\"企业微信通知发送成功\")",
+            "    else:",
+            "        log.warning(\"企业微信通知发送失败\")",
+            "        ",
+            "    # 发送系统通知",
+            "    send_system_notification(",
+            "        title=\"${2:通知标题}\",",
+            "        message=\"${3:通知内容}\",",
+            "        level=\"${4|INFO,WARNING,ERROR,SUCCESS|}\"",
+            "    )",
+            "    ",
+            "except Exception as e:",
+            "    log.error(f\"通知发送失败: {e}\")"
+        ],
+        "description": "发送企业微信通知"
+    },
+    
+    "异常处理模板": {
+        "prefix": "try-except-log",
+        "body": [
+            "try:",
+            "    ${1:# 在这里添加你的代码}",
+            "    log.info(\"${2:操作成功}\")",
+            "    ",
+            "except Exception as e:",
+            "    log.error(f\"${3:操作失败}: {e}\")",
+            "    import traceback",
+            "    log.error(traceback.format_exc())",
+            "    ${4:# 错误处理逻辑}"
+        ],
+        "description": "带日志的异常处理模板"
+    },
+    
+    "调试断点": {
+        "prefix": "debug-breakpoint",
+        "body": [
+            "# 调试断点 - 在VSCode中可以在这里设置断点",
+            "breakpoint()",
+            "",
+            "log.debug(f\"调试信息: ${1:variable_name} = {${1:variable_name}}\")"
+        ],
+        "description": "添加调试断点"
+    },
+    
+    "测试函数模板": {
+        "prefix": "test-function",
+        "body": [
+            "def test_${1:function_name}():",
+            "    \"\"\"测试${2:功能描述}\"\"\"",
+            "    log.info(\"=\" * 60)",
+            "    log.info(\"开始测试${2:功能描述}\")",
+            "    log.info(\"=\" * 60)",
+            "    ",
+            "    try:",
+            "        ${3:# 测试代码}",
+            "        ",
+            "        log.info(\"✅ ${2:功能描述}测试通过\")",
+            "        return True",
+            "        ",
+            "    except Exception as e:",
+            "        log.error(f\"❌ ${2:功能描述}测试失败: {e}\")",
+            "        import traceback",
+            "        log.error(traceback.format_exc())",
+            "        return False"
+        ],
+        "description": "测试函数模板"
+    }
+}
