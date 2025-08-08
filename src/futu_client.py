@@ -305,6 +305,182 @@ class FutuClient:
         except Exception as e:
             log.error(f"获取订单历史异常: {e}")
             return []
+
+    def get_option_expiry_dates(self, underlying: str, market: TradingMarket = TradingMarket.US) -> List[str]:
+        """获取期权到期日列表"""
+        if not self.is_connected():
+            log.error("富途API未连接")
+            return []
+
+        try:
+            # 构造标的代码
+            if market == TradingMarket.US:
+                stock_code = f"US.{underlying}"
+            elif market == TradingMarket.HK:
+                stock_code = f"HK.{underlying}"
+            else:
+                log.error(f"不支持的市场: {market}")
+                return []
+
+            # 获取期权到期日
+            ret, data = self.quote_ctx.get_option_expiration_date(stock_code)
+            if ret != RET_OK:
+                log.error(f"获取期权到期日失败: {data}")
+                return []
+
+            # 修复字段名 - 应该是 'strike_time' 而不是 'expiry_date'
+            expiry_dates = data['strike_time'].tolist() if not data.empty else []
+            log.info(f"获取到 {len(expiry_dates)} 个到期日")
+            return expiry_dates
+
+        except Exception as e:
+            log.error(f"获取期权到期日异常: {e}")
+            return []
+
+    def get_trading_account_list(self) -> List[Dict[str, Any]]:
+        """获取交易业务账户列表"""
+        if not self.is_connected():
+            log.error("富途API未连接")
+            return []
+
+        try:
+            # 获取交易账户列表
+            ret, data = self.trade_ctx.get_acc_list()
+            if ret != RET_OK:
+                log.error(f"获取交易账户列表失败: {data}")
+                return []
+
+            accounts = []
+            for _, row in data.iterrows():
+                # 转换交易环境
+                trd_env_str = "实盘" if row['trd_env'] == 'REAL' else "模拟"
+
+                # 转换账户类型
+                acc_type_map = {
+                    'CASH': '现金账户',
+                    'MARGIN': '保证金账户'
+                }
+                acc_type_str = acc_type_map.get(row['acc_type'], row['acc_type'])
+
+                # 转换券商
+                security_firm_map = {
+                    'FUTUSECURITIES': '富途证券',
+                    'FUTUINC': '富途牛牛',
+                    'FUTUHK': '富途香港'
+                }
+                security_firm_str = security_firm_map.get(str(row.get('security_firm', '')), str(row.get('security_firm', 'N/A')))
+
+                # 转换模拟账户类型
+                sim_acc_type_str = 'N/A'
+                if row['trd_env'] == 'SIMULATE' and 'sim_acc_type' in row and row['sim_acc_type'] is not None:
+                    sim_acc_type_map = {
+                        'STOCK': '股票模拟',
+                        'OPTION': '期权模拟'
+                    }
+                    sim_acc_type_str = sim_acc_type_map.get(str(row['sim_acc_type']), str(row['sim_acc_type']))
+
+                # 转换交易市场权限
+                market_auth_list = []
+                if 'trdmarket_auth' in row and row['trdmarket_auth'] is not None:
+                    market_map = {
+                        'HK': '港股',
+                        'US': '美股',
+                        'HKCC': '港股通',
+                        'SG': '新加坡',
+                        'JP': '日股',
+                        'HKFUND': '港股基金',
+                        'USFUND': '美股基金'
+                    }
+                    for market in row['trdmarket_auth']:
+                        market_auth_list.append(market_map.get(market, market))
+
+                account = {
+                    "acc_id": str(row['acc_id']),
+                    "trd_env": trd_env_str,
+                    "trd_env_raw": row['trd_env'],
+                    "acc_type": acc_type_str,
+                    "acc_type_raw": row['acc_type'],
+                    "uni_card_num": str(row.get('uni_card_num', 'N/A')),
+                    "card_num": str(row.get('card_num', 'N/A')),
+                    "security_firm": security_firm_str,
+                    "security_firm_raw": str(row.get('security_firm', 'N/A')),
+                    "sim_acc_type": sim_acc_type_str,
+                    "sim_acc_type_raw": str(row.get('sim_acc_type', 'N/A')),
+                    "trdmarket_auth": market_auth_list,
+                    "trdmarket_auth_raw": row.get('trdmarket_auth', []),
+                    "acc_status": str(row.get('acc_status', 'UNKNOWN')),
+                    "display_name": f"{trd_env_str} - {acc_type_str} ({str(row['acc_id'])})"
+                }
+                accounts.append(account)
+
+            log.info(f"获取到 {len(accounts)} 个交易账户")
+            return accounts
+
+        except Exception as e:
+            log.error(f"获取交易账户列表异常: {e}")
+            return []
+
+    def get_all_option_contracts(self, underlying: str, market: TradingMarket = TradingMarket.US,
+                                expiry_date: Optional[str] = None) -> List[Dict[str, Any]]:
+        """获取所有期权合约"""
+        if not self.is_connected():
+            log.error("富途API未连接")
+            return []
+
+        try:
+            # 构造标的代码
+            if market == TradingMarket.US:
+                stock_code = f"US.{underlying}"
+            elif market == TradingMarket.HK:
+                stock_code = f"HK.{underlying}"
+            else:
+                log.error(f"不支持的市场: {market}")
+                return []
+
+            # 获取期权链 - 修复参数问题
+            if expiry_date:
+                # 如果指定了到期日，使用该日期作为开始和结束日期
+                ret, data = self.quote_ctx.get_option_chain(stock_code, start=expiry_date, end=expiry_date)
+            else:
+                # 如果没有指定到期日，获取未来30天的期权
+                from datetime import datetime, timedelta
+                start_date = datetime.now().strftime('%Y-%m-%d')
+                end_date = (datetime.now() + timedelta(days=30)).strftime('%Y-%m-%d')
+                ret, data = self.quote_ctx.get_option_chain(stock_code, start=start_date, end=end_date)
+
+            if ret != RET_OK:
+                log.error(f"获取期权链失败: {data}")
+                return []
+
+            contracts = []
+            for _, row in data.iterrows():
+                contract = {
+                    "code": row['code'],
+                    "name": row['name'],
+                    "underlying": underlying,
+                    "option_type": row['option_type'],
+                    "strike_price": row['strike_price'],
+                    "expiry_date": row['strike_time'],  # 修复字段名
+                    "lot_size": row.get('lot_size', 100),
+                    "last_price": 0,  # 静态数据不包含价格，需要单独获取
+                    "bid_price": 0,
+                    "ask_price": 0,
+                    "volume": 0,
+                    "open_interest": 0,
+                    "implied_volatility": 0,
+                    "delta": 0,
+                    "gamma": 0,
+                    "theta": 0,
+                    "vega": 0
+                }
+                contracts.append(contract)
+
+            log.info(f"获取到 {len(contracts)} 个期权合约")
+            return contracts
+
+        except Exception as e:
+            log.error(f"获取期权合约异常: {e}")
+            return []
     
     def place_order(self, account: AccountConfig, code: str, direction: TradingDirection,
                    quantity: int, order_type: OrderType = OrderType.LIMIT,

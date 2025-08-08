@@ -8,7 +8,7 @@ accounts:
     # 富途账户配置
     futu_config:
       # 富途账户ID（综合账户-证券）
-      account_id: "demo_account_id"
+      account_id: "3520805"
       # 交易环境：REAL（真实）或 SIMULATE（模拟）
       trade_env: "SIMULATE"  # 建议先用模拟环境测试
       # 交易市场：HK（港股）、US（美股）
@@ -25,17 +25,17 @@ accounts:
 
   - name: "account_1"
     description: "主交易账户"
-    enabled: false  # 默认禁用，需要配置后启用
+    enabled: true  # 默认禁用，需要配置后启用
     # 富途账户配置
     futu_config:
       # 富途账户ID（综合账户-证券）
-      account_id: "your_account_id_here"
+      account_id: "3008403"
       # 交易环境：REAL（真实）或 SIMULATE（模拟）
       trade_env: "SIMULATE"  # 建议先用模拟环境测试
       # 交易市场：HK（港股）、US（美股）
       trade_market: "US"
       # 交易密码MD5（用于解锁交易）
-      trade_pwd_md5: "your_trade_password_md5_here"
+      trade_pwd_md5: ""
     # 企业微信通知配置（可选）
     wechat_bot:
       webhook_url: "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=your_webhook_key"

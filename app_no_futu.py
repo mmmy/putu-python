@@ -5,7 +5,7 @@
 """
 import os
 from datetime import datetime
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
 
 # 设置环境变量
@@ -50,66 +50,11 @@ def init_services():
 @app.route('/', methods=['GET'])
 def index():
     """主页 - 账户信息页面"""
-    return '''
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>富途牛牛期权交易系统 - 账户信息</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; }
-        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
-        .header { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .header h1 { color: #333; margin-bottom: 10px; }
-        .warning { background: #fff3cd; color: #856404; padding: 15px; border-radius: 4px; margin: 20px 0; border: 1px solid #ffeaa7; }
-        .info { background: #d1ecf1; color: #0c5460; padding: 15px; border-radius: 4px; margin: 20px 0; border: 1px solid #bee5eb; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>🏦 富途牛牛期权交易系统</h1>
-            <p>账户信息管理面板 - 演示模式</p>
-        </div>
+    # 无富途连接模式
+    futu_connected = False
 
-        <div class="warning">
-            <h3>⚠️ 富途OpenD未连接</h3>
-            <p>系统当前在演示模式下运行。要获取真实数据，请：</p>
-            <ol>
-                <li>下载并安装富途牛牛客户端</li>
-                <li>启动富途OpenD程序</li>
-                <li>确保OpenD在127.0.0.1:11111端口运行</li>
-                <li>重新启动本系统</li>
-            </ol>
-        </div>
+    return render_template('account.html', futu_connected=futu_connected)
 
-        <div class="info">
-            <h3>📋 API端点说明</h3>
-            <p>以下API端点已实现，但需要富途OpenD连接才能返回真实数据：</p>
-            <ul>
-                <li><strong>GET /health</strong> - 系统健康检查</li>
-                <li><strong>GET /api/accounts</strong> - 获取账户列表</li>
-                <li><strong>GET /api/account/{name}/info</strong> - 获取账户资金信息</li>
-                <li><strong>GET /api/account/{name}/positions</strong> - 获取账户持仓</li>
-                <li><strong>GET /api/account/{name}/orders</strong> - 获取订单历史</li>
-            </ul>
-        </div>
-
-        <div class="info">
-            <h3>🔗 富途API文档参考</h3>
-            <p>本系统实现了以下富途API调用：</p>
-            <ul>
-                <li><a href="https://openapi.futunn.com/futu-api-doc/trade/get-acc-info.html" target="_blank">获取账户资金</a> - accinfo_query</li>
-                <li><a href="https://openapi.futunn.com/futu-api-doc/trade/get-position-list.html" target="_blank">获取持仓列表</a> - position_list_query</li>
-                <li><a href="https://openapi.futunn.com/futu-api-doc/trade/get-order-list.html" target="_blank">获取订单列表</a> - order_list_query</li>
-            </ul>
-        </div>
-    </div>
-</body>
-</html>
-    '''
 
 
 @app.route('/health', methods=['GET'])
@@ -155,8 +100,12 @@ def get_accounts():
                 "name": account.name,
                 "description": account.description,
                 "enabled": account.enabled,
-                "trade_env": account.futu_config.trade_env.value,
-                "trade_market": account.futu_config.trade_market.value
+                "futu_config": {
+                    "account_id": account.futu_config.account_id,
+                    "trade_env": account.futu_config.trade_env.value,
+                    "trade_market": account.futu_config.trade_market.value,
+                    "trade_pwd_md5": account.futu_config.trade_pwd_md5 if account.futu_config.trade_pwd_md5 else ""
+                } if account.futu_config else None
             })
         
         return jsonify({
@@ -173,10 +122,68 @@ def get_accounts():
         }), 500
 
 
+@app.route('/options', methods=['GET'])
+def options_page():
+    """期权品种列表页面"""
+    # 无富途连接模式
+    futu_connected = False
+
+    return render_template('options.html', futu_connected=futu_connected)
+
+
+@app.route('/api/trading-accounts', methods=['GET'])
+def get_trading_accounts():
+    """获取富途交易业务账户列表（无富途连接版本）"""
+    return jsonify({
+        "success": False,
+        "error": "富途OpenD未连接，无法获取交易账户列表",
+        "message": "请启动富途OpenD并重新运行完整版本的应用程序",
+        "timestamp": datetime.now().isoformat()
+    }), 503
+
+
+@app.route('/api/options/underlyings', methods=['GET'])
+def get_option_underlyings():
+    """获取期权标的列表"""
+    try:
+        # 常见的期权标的股票
+        underlyings = [
+            {"symbol": "AAPL", "name": "苹果公司", "market": "US"},
+            {"symbol": "TSLA", "name": "特斯拉", "market": "US"},
+            {"symbol": "MSFT", "name": "微软", "market": "US"},
+            {"symbol": "GOOGL", "name": "谷歌", "market": "US"},
+            {"symbol": "AMZN", "name": "亚马逊", "market": "US"},
+            {"symbol": "META", "name": "Meta", "market": "US"},
+            {"symbol": "NVDA", "name": "英伟达", "market": "US"},
+            {"symbol": "SPY", "name": "SPDR标普500ETF", "market": "US"},
+            {"symbol": "QQQ", "name": "纳斯达克100ETF", "market": "US"},
+            {"symbol": "IWM", "name": "罗素2000ETF", "market": "US"},
+            {"symbol": "00700", "name": "腾讯控股", "market": "HK"},
+            {"symbol": "09988", "name": "阿里巴巴", "market": "HK"},
+            {"symbol": "03690", "name": "美团", "market": "HK"}
+        ]
+
+        return jsonify({
+            "success": True,
+            "data": underlyings,
+            "timestamp": datetime.now().isoformat()
+        })
+
+    except Exception as e:
+        log.error(f"获取期权标的列表失败: {e}")
+        return jsonify({
+            "success": False,
+            "error": str(e),
+            "timestamp": datetime.now().isoformat()
+        }), 500
+
+
 @app.route('/api/account/<account_name>/info', methods=['GET'])
 @app.route('/api/account/<account_name>/positions', methods=['GET'])
 @app.route('/api/account/<account_name>/orders', methods=['GET'])
-def futu_api_not_available(account_name):
+@app.route('/api/options/<underlying>/expiry-dates', methods=['GET'])
+@app.route('/api/options/<underlying>/contracts', methods=['GET'])
+def futu_api_not_available(account_name=None, underlying=None):
     """富途API不可用"""
     return jsonify({
         "success": False,

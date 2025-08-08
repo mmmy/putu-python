@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}账户信息 - 富途牛牛期权交易系统{% endblock %}
+
+{% block subtitle %}账户信息管理面板{% endblock %}
+
+{% block content %}
+{% if futu_connected %}
+<!-- 交易账户列表 -->
+<div class="table-container">
+    <div class="table-header">
+        <h3>🏦 富途交易账户列表</h3>
+    </div>
+    <div id="tradingAccountsTable">
+        <div class="loading">加载中...</div>
+    </div>
+</div>
+
+<div class="account-selector">
+    <select id="accountSelect">
+        <option value="">选择账户...</option>
+    </select>
+    <button class="refresh-btn" onclick="refreshData()">🔄 刷新</button>
+</div>
+{% else %}
+<div class="warning">
+    <h3>⚠️ 富途OpenD未连接</h3>
+    <p>账户数据需要富途OpenD连接才能获取。要查看真实账户信息，请：</p>
+    <ol>
+        <li>启动富途牛牛客户端并登录</li>
+        <li>启动富途OpenD程序</li>
+        <li>确保OpenD在127.0.0.1:11111端口运行</li>
+        <li>重新启动本系统</li>
+    </ol>
+</div>
+
+<div class="info">
+    <h3>📊 系统功能</h3>
+    <p>富途牛牛期权交易系统提供以下功能：</p>
+    <ul>
+        <li><strong>账户管理</strong> - 查看账户资金、持仓、订单</li>
+        <li><strong>期权交易</strong> - 期权合约查询、下单、管理</li>
+        <li><strong>实时行情</strong> - 期权价格、希腊字母、隐含波动率</li>
+        <li><strong>风险管理</strong> - 持仓分析、盈亏统计</li>
+        <li><strong>API接口</strong> - 支持Webhook信号接收</li>
+    </ul>
+</div>
+
+<div class="info">
+    <h3>🔗 API端点</h3>
+    <ul>
+        <li><strong>GET /health</strong> - 系统健康检查</li>
+        <li><strong>GET /api/accounts</strong> - 配置账户列表</li>
+        <li><strong>GET /api/trading-accounts</strong> - 富途交易账户列表</li>
+        <li><strong>GET /api/account/{name}/info</strong> - 账户信息</li>
+        <li><strong>GET /api/account/{name}/positions</strong> - 持仓信息</li>
+        <li><strong>GET /api/account/{name}/orders</strong> - 订单历史</li>
+        <li><strong>POST /webhook</strong> - 接收交易信号</li>
+        <li><strong>GET /api/options/underlyings</strong> - 期权标的列表</li>
+        <li><strong>GET /api/options/{underlying}/expiry-dates</strong> - 期权到期日</li>
+        <li><strong>GET /api/options/{underlying}/contracts</strong> - 期权合约列表</li>
+    </ul>
+</div>
+{% endif %}
+
+{% if futu_connected %}
+<div id="accountInfo" style="display: none;">
+    <!-- 选中账户基本信息 -->
+    <div class="cards">
+        <div class="card">
+            <h3>🏦 账户基本信息</h3>
+            <div class="info-grid" id="accountBasicInfo">
+                <div class="loading">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 账户资金信息 -->
+    <div class="cards">
+        <div class="card">
+            <h3>💰 账户资金</h3>
+            <div class="info-grid" id="accountFunds">
+                <div class="loading">加载中...</div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>📊 盈亏统计</h3>
+            <div class="info-grid" id="profitLoss">
+                <div class="loading">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 持仓信息 -->
+    <div class="table-container">
+        <div class="table-header">
+            <h3>📈 当前持仓</h3>
+        </div>
+        <div id="positionsTable">
+            <div class="loading">加载中...</div>
+        </div>
+    </div>
+
+    <!-- 订单历史 -->
+    <div class="table-container">
+        <div class="table-header">
+            <h3>📋 订单历史</h3>
+        </div>
+        <div id="ordersTable">
+            <div class="loading">加载中...</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/account.js') }}"></script>
+{% endblock %}

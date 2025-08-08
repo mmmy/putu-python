@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}期权品种 - 富途牛牛期权交易系统{% endblock %}
+
+{% block subtitle %}期权品种列表与实时行情{% endblock %}
+
+{% block content %}
+{% if not futu_connected %}
+<div class="warning">
+    <h3>⚠️ 富途OpenD未连接</h3>
+    <p>期权数据需要富途OpenD连接才能获取。要查看真实期权数据，请：</p>
+    <ol>
+        <li>启动富途牛牛客户端并登录</li>
+        <li>启动富途OpenD程序</li>
+        <li>确保OpenD在127.0.0.1:11111端口运行</li>
+        <li>重新启动本系统</li>
+    </ol>
+</div>
+
+<div class="info">
+    <h3>📊 期权页面功能</h3>
+    <p>期权品种列表页面提供以下功能：</p>
+    <ul>
+        <li><strong>期权标的选择</strong> - 支持美股、港股热门期权标的</li>
+        <li><strong>期权合约筛选</strong> - 按到期日、期权类型筛选</li>
+        <li><strong>实时行情数据</strong> - 最新价、买卖价、成交量等</li>
+        <li><strong>希腊字母</strong> - Delta、Gamma、Theta、Vega</li>
+        <li><strong>隐含波动率</strong> - 实时隐含波动率数据</li>
+    </ul>
+</div>
+{% else %}
+<div class="controls">
+    <div class="control-group">
+        <label for="underlyingSelect">标的股票</label>
+        <select id="underlyingSelect">
+            <option value="">选择标的...</option>
+        </select>
+    </div>
+    <div class="control-group">
+        <label for="marketSelect">市场</label>
+        <select id="marketSelect">
+            <option value="US">美股</option>
+            <option value="HK">港股</option>
+        </select>
+    </div>
+    <div class="control-group">
+        <label for="expirySelect">到期日</label>
+        <select id="expirySelect">
+            <option value="">所有到期日</option>
+        </select>
+    </div>
+    <div class="control-group">
+        <label>&nbsp;</label>
+        <button class="btn" onclick="loadOptionContracts()">🔍 查询期权</button>
+        <button class="btn btn-secondary" onclick="refreshData()">🔄 刷新</button>
+    </div>
+</div>
+
+<div id="optionData" style="display: none;">
+    <div class="tabs">
+        <button class="tab active" onclick="showTab('all')">全部期权</button>
+        <button class="tab" onclick="showTab('call')">看涨期权 (Call)</button>
+        <button class="tab" onclick="showTab('put')">看跌期权 (Put)</button>
+    </div>
+
+    <div id="tab-all" class="tab-content active">
+        <div class="table-container">
+            <div class="table-header">
+                <h3 id="contractTitle">期权合约列表</h3>
+            </div>
+            <div id="allOptionsTable">
+                <div class="loading">请选择标的股票并查询</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-call" class="tab-content">
+        <div class="table-container">
+            <div class="table-header">
+                <h3>看涨期权 (Call Options)</h3>
+            </div>
+            <div id="callOptionsTable">
+                <div class="loading">请选择标的股票并查询</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-put" class="tab-content">
+        <div class="table-container">
+            <div class="table-header">
+                <h3>看跌期权 (Put Options)</h3>
+            </div>
+            <div id="putOptionsTable">
+                <div class="loading">请选择标的股票并查询</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="info">
+    <h3>🔗 支持的期权标的</h3>
+    <p><strong>美股期权：</strong></p>
+    <ul>
+        <li>科技股：AAPL、TSLA、MSFT、GOOGL、AMZN、META、NVDA</li>
+        <li>ETF：SPY、QQQ、IWM</li>
+    </ul>
+    <p><strong>港股期权：</strong></p>
+    <ul>
+        <li>腾讯控股(00700)、阿里巴巴(09988)、美团(03690)</li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/options.js') }}"></script>
+{% endblock %}

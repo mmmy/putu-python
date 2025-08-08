@@ -2,7 +2,7 @@
 富途牛牛期权交易系统主应用
 """
 import os
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
 from datetime import datetime
 import traceback
@@ -77,393 +77,24 @@ def simple_page():
     '''
 
 
+@app.route('/options', methods=['GET'])
+def options_page():
+    """期权品种列表页面"""
+    # 检查富途连接状态
+    futu_connected = futu_client and futu_client.is_connected()
+
+    return render_template('options.html', futu_connected=futu_connected)
+
+
 @app.route('/', methods=['GET'])
 def index():
     """主页 - 账户信息页面"""
-    return '''
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>富途牛牛期权交易系统 - 账户信息</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; }
-        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
-        .header { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .header h1 { color: #333; margin-bottom: 10px; }
-        .account-selector { margin-bottom: 20px; }
-        .account-selector select { padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; }
-        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 20px; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .card h3 { color: #333; margin-bottom: 15px; border-bottom: 2px solid #007bff; padding-bottom: 5px; }
-        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-        .info-item { padding: 10px; background: #f8f9fa; border-radius: 4px; }
-        .info-label { font-size: 12px; color: #666; margin-bottom: 5px; }
-        .info-value { font-size: 16px; font-weight: bold; color: #333; }
-        .positive { color: #28a745; }
-        .negative { color: #dc3545; }
-        .table-container { background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
-        th { background: #f8f9fa; font-weight: 600; color: #333; }
-        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
-        .status-filled { background: #d4edda; color: #155724; }
-        .status-pending { background: #fff3cd; color: #856404; }
-        .status-cancelled { background: #f8d7da; color: #721c24; }
-        .loading { text-align: center; padding: 40px; color: #666; }
-        .error { background: #f8d7da; color: #721c24; padding: 15px; border-radius: 4px; margin: 10px 0; }
-        .refresh-btn { background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px; }
-        .refresh-btn:hover { background: #0056b3; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>🏦 富途牛牛期权交易系统</h1>
-            <p>账户信息管理面板</p>
-            <div class="account-selector">
-                <select id="accountSelect">
-                    <option value="">选择账户...</option>
-                </select>
-                <button class="refresh-btn" onclick="refreshData()">🔄 刷新</button>
-            </div>
-        </div>
+    # 检查富途连接状态
+    futu_connected = futu_client and futu_client.is_connected()
 
-        <div id="accountInfo" style="display: none;">
-            <!-- 账户资金信息 -->
-            <div class="cards">
-                <div class="card">
-                    <h3>💰 账户资金</h3>
-                    <div class="info-grid" id="accountFunds">
-                        <div class="loading">加载中...</div>
-                    </div>
-                </div>
-                <div class="card">
-                    <h3>📊 盈亏统计</h3>
-                    <div class="info-grid" id="profitLoss">
-                        <div class="loading">加载中...</div>
-                    </div>
-                </div>
-            </div>
+    return render_template('account.html', futu_connected=futu_connected)
 
-            <!-- 持仓信息 -->
-            <div class="table-container" style="margin-bottom: 20px;">
-                <h3 style="padding: 20px; margin: 0; background: #f8f9fa; border-bottom: 1px solid #eee;">📈 当前持仓</h3>
-                <div id="positionsTable">
-                    <div class="loading">加载中...</div>
-                </div>
-            </div>
 
-            <!-- 订单历史 -->
-            <div class="table-container">
-                <h3 style="padding: 20px; margin: 0; background: #f8f9fa; border-bottom: 1px solid #eee;">📋 订单历史</h3>
-                <div id="ordersTable">
-                    <div class="loading">加载中...</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        let currentAccount = '';
-
-        // 页面加载时获取账户列表
-        document.addEventListener('DOMContentLoaded', function() {
-            loadAccounts();
-        });
-
-        // 加载账户列表
-        async function loadAccounts() {
-            try {
-                const response = await fetch('/api/accounts');
-                const data = await response.json();
-
-                const select = document.getElementById('accountSelect');
-                select.innerHTML = '<option value="">选择账户...</option>';
-
-                if (data.success && data.data) {
-                    data.data.forEach(account => {
-                        const option = document.createElement('option');
-                        option.value = account.name;
-                        option.textContent = `${account.name} (${account.description})`;
-                        select.appendChild(option);
-                    });
-                }
-            } catch (error) {
-                console.error('加载账户列表失败:', error);
-            }
-        }
-
-        // 账户选择变化
-        document.getElementById('accountSelect').addEventListener('change', function() {
-            currentAccount = this.value;
-            if (currentAccount) {
-                document.getElementById('accountInfo').style.display = 'block';
-                loadAccountData();
-            } else {
-                document.getElementById('accountInfo').style.display = 'none';
-            }
-        });
-
-        // 加载账户数据
-        async function loadAccountData() {
-            if (!currentAccount) return;
-
-            // 重置加载状态
-            document.getElementById('accountFunds').innerHTML = '<div class="loading">加载中...</div>';
-            document.getElementById('profitLoss').innerHTML = '<div class="loading">加载中...</div>';
-            document.getElementById('positionsTable').innerHTML = '<div class="loading">加载中...</div>';
-            document.getElementById('ordersTable').innerHTML = '<div class="loading">加载中...</div>';
-
-            // 并行加载数据
-            await Promise.all([
-                loadAccountInfo(),
-                loadPositions(),
-                loadOrders()
-            ]);
-        }
-
-        // 加载账户信息
-        async function loadAccountInfo() {
-            try {
-                const response = await fetch(`/api/account/${currentAccount}/info`);
-                const data = await response.json();
-
-                if (data.success && data.data) {
-                    const info = data.data;
-
-                    // 资金信息
-                    document.getElementById('accountFunds').innerHTML = `
-                        <div class="info-item">
-                            <div class="info-label">总资产</div>
-                            <div class="info-value">${formatCurrency(info.total_assets)}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">现金</div>
-                            <div class="info-value">${formatCurrency(info.cash)}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">市值</div>
-                            <div class="info-value">${formatCurrency(info.market_val)}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">冻结资金</div>
-                            <div class="info-value">${formatCurrency(info.frozen_cash)}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">可提现金</div>
-                            <div class="info-value">${formatCurrency(info.avl_withdrawal_cash)}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">币种</div>
-                            <div class="info-value">${info.currency}</div>
-                        </div>
-                    `;
-
-                    // 盈亏信息
-                    document.getElementById('profitLoss').innerHTML = `
-                        <div class="info-item">
-                            <div class="info-label">未实现盈亏</div>
-                            <div class="info-value ${info.unrealized_pl >= 0 ? 'positive' : 'negative'}">
-                                ${formatCurrency(info.unrealized_pl)}
-                            </div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">已实现盈亏</div>
-                            <div class="info-value ${info.realized_pl >= 0 ? 'positive' : 'negative'}">
-                                ${formatCurrency(info.realized_pl)}
-                            </div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">今日盈亏</div>
-                            <div class="info-value ${info.today_pl >= 0 ? 'positive' : 'negative'}">
-                                ${formatCurrency(info.today_pl)}
-                            </div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">最大做空力</div>
-                            <div class="info-value">${formatCurrency(info.max_power_short)}</div>
-                        </div>
-                        <div class="info-item">
-                            <div class="info-label">最大做多力</div>
-                            <div class="info-value">${formatCurrency(info.max_power_long)}</div>
-                        </div>
-                    `;
-                } else {
-                    document.getElementById('accountFunds').innerHTML = `<div class="error">加载账户信息失败: ${data.error}</div>`;
-                    document.getElementById('profitLoss').innerHTML = `<div class="error">加载盈亏信息失败: ${data.error}</div>`;
-                }
-            } catch (error) {
-                console.error('加载账户信息失败:', error);
-                document.getElementById('accountFunds').innerHTML = '<div class="error">网络错误</div>';
-                document.getElementById('profitLoss').innerHTML = '<div class="error">网络错误</div>';
-            }
-        }
-
-        // 加载持仓信息
-        async function loadPositions() {
-            try {
-                const response = await fetch(`/api/account/${currentAccount}/positions`);
-                const data = await response.json();
-
-                if (data.success && data.data) {
-                    const positions = data.data;
-
-                    if (positions.length === 0) {
-                        document.getElementById('positionsTable').innerHTML = '<div style="padding: 20px; text-align: center; color: #666;">暂无持仓</div>';
-                        return;
-                    }
-
-                    let tableHTML = `
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>代码</th>
-                                    <th>方向</th>
-                                    <th>数量</th>
-                                    <th>可卖数量</th>
-                                    <th>成本价</th>
-                                    <th>现价</th>
-                                    <th>市值</th>
-                                    <th>未实现盈亏</th>
-                                    <th>已实现盈亏</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                    `;
-
-                    positions.forEach(pos => {
-                        tableHTML += `
-                            <tr>
-                                <td>${pos.code}</td>
-                                <td>${pos.position_side}</td>
-                                <td>${pos.qty}</td>
-                                <td>${pos.can_sell_qty}</td>
-                                <td>${pos.cost_price_valid ? formatCurrency(pos.cost_price) : 'N/A'}</td>
-                                <td>${formatCurrency(pos.nominal_price)}</td>
-                                <td>${formatCurrency(pos.market_val)}</td>
-                                <td class="${pos.unrealized_pl >= 0 ? 'positive' : 'negative'}">
-                                    ${formatCurrency(pos.unrealized_pl)}
-                                </td>
-                                <td class="${pos.realized_pl >= 0 ? 'positive' : 'negative'}">
-                                    ${formatCurrency(pos.realized_pl)}
-                                </td>
-                            </tr>
-                        `;
-                    });
-
-                    tableHTML += '</tbody></table>';
-                    document.getElementById('positionsTable').innerHTML = tableHTML;
-                } else {
-                    document.getElementById('positionsTable').innerHTML = `<div class="error">加载持仓失败: ${data.error}</div>`;
-                }
-            } catch (error) {
-                console.error('加载持仓失败:', error);
-                document.getElementById('positionsTable').innerHTML = '<div class="error">网络错误</div>';
-            }
-        }
-
-        // 加载订单历史
-        async function loadOrders() {
-            try {
-                const response = await fetch(`/api/account/${currentAccount}/orders`);
-                const data = await response.json();
-
-                if (data.success && data.data) {
-                    const orders = data.data;
-
-                    if (orders.length === 0) {
-                        document.getElementById('ordersTable').innerHTML = '<div style="padding: 20px; text-align: center; color: #666;">暂无订单</div>';
-                        return;
-                    }
-
-                    let tableHTML = `
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>订单号</th>
-                                    <th>代码</th>
-                                    <th>名称</th>
-                                    <th>方向</th>
-                                    <th>类型</th>
-                                    <th>状态</th>
-                                    <th>数量</th>
-                                    <th>价格</th>
-                                    <th>成交数量</th>
-                                    <th>成交均价</th>
-                                    <th>创建时间</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                    `;
-
-                    orders.forEach(order => {
-                        tableHTML += `
-                            <tr>
-                                <td>${order.order_id}</td>
-                                <td>${order.code}</td>
-                                <td>${order.stock_name}</td>
-                                <td>${order.trd_side}</td>
-                                <td>${order.order_type}</td>
-                                <td><span class="status-badge ${getStatusClass(order.order_status)}">${order.order_status}</span></td>
-                                <td>${order.qty}</td>
-                                <td>${formatCurrency(order.price)}</td>
-                                <td>${order.dealt_qty}</td>
-                                <td>${order.dealt_avg_price > 0 ? formatCurrency(order.dealt_avg_price) : '-'}</td>
-                                <td>${formatDateTime(order.create_time)}</td>
-                            </tr>
-                        `;
-                    });
-
-                    tableHTML += '</tbody></table>';
-                    document.getElementById('ordersTable').innerHTML = tableHTML;
-                } else {
-                    document.getElementById('ordersTable').innerHTML = `<div class="error">加载订单失败: ${data.error}</div>`;
-                }
-            } catch (error) {
-                console.error('加载订单失败:', error);
-                document.getElementById('ordersTable').innerHTML = '<div class="error">网络错误</div>';
-            }
-        }
-
-        // 刷新数据
-        function refreshData() {
-            if (currentAccount) {
-                loadAccountData();
-            }
-        }
-
-        // 格式化货币
-        function formatCurrency(value) {
-            if (value === null || value === undefined) return '-';
-            return new Intl.NumberFormat('zh-CN', {
-                style: 'currency',
-                currency: 'USD',
-                minimumFractionDigits: 2
-            }).format(value);
-        }
-
-        // 格式化日期时间
-        function formatDateTime(dateStr) {
-            if (!dateStr) return '-';
-            return new Date(dateStr).toLocaleString('zh-CN');
-        }
-
-        // 获取状态样式类
-        function getStatusClass(status) {
-            switch (status) {
-                case 'FILLED_ALL': return 'status-filled';
-                case 'SUBMITTED': case 'FILLED_PART': return 'status-pending';
-                case 'CANCELLED_ALL': case 'CANCELLED_PART': return 'status-cancelled';
-                default: return 'status-pending';
-            }
-        }
-    </script>
-</body>
-</html>
-    '''
 
 
 @app.route('/health', methods=['GET'])
@@ -619,9 +250,13 @@ def get_accounts():
                 {
                     "name": account.name,
                     "description": account.description,
-                    "trade_env": account.futu_config.trade_env.value,
-                    "trade_market": account.futu_config.trade_market.value,
-                    "enabled": account.enabled
+                    "enabled": account.enabled,
+                    "futu_config": {
+                        "account_id": account.futu_config.account_id,
+                        "trade_env": account.futu_config.trade_env.value,
+                        "trade_market": account.futu_config.trade_market.value,
+                        "trade_pwd_md5": account.futu_config.trade_pwd_md5 if account.futu_config.trade_pwd_md5 else ""
+                    } if account.futu_config else None
                 }
                 for account in accounts
             ],
@@ -629,6 +264,32 @@ def get_accounts():
         })
     except Exception as e:
         log.error(f"获取账户列表失败: {e}")
+        return jsonify({
+            "success": False,
+            "error": str(e),
+            "timestamp": datetime.now().isoformat()
+        }), 500
+
+
+@app.route('/api/trading-accounts', methods=['GET'])
+def get_trading_accounts():
+    """获取富途交易业务账户列表"""
+    if not futu_client or not futu_client.is_connected():
+        return jsonify({
+            "success": False,
+            "error": "富途OpenD未连接",
+            "timestamp": datetime.now().isoformat()
+        }), 503
+
+    try:
+        accounts = futu_client.get_trading_account_list()
+        return jsonify({
+            "success": True,
+            "data": accounts,
+            "timestamp": datetime.now().isoformat()
+        })
+    except Exception as e:
+        log.error(f"获取交易账户列表失败: {e}")
         return jsonify({
             "success": False,
             "error": str(e),
@@ -797,6 +458,114 @@ def get_account_orders(account_name):
 
     except Exception as e:
         log.error(f"获取订单历史失败: {e}")
+        return jsonify({
+            "success": False,
+            "error": str(e),
+            "timestamp": datetime.now().isoformat()
+        }), 500
+
+
+@app.route('/api/options/underlyings', methods=['GET'])
+def get_option_underlyings():
+    """获取期权标的列表"""
+    try:
+        # 常见的期权标的股票
+        underlyings = [
+            {"symbol": "AAPL", "name": "苹果公司", "market": "US"},
+            {"symbol": "TSLA", "name": "特斯拉", "market": "US"},
+            {"symbol": "MSFT", "name": "微软", "market": "US"},
+            {"symbol": "GOOGL", "name": "谷歌", "market": "US"},
+            {"symbol": "AMZN", "name": "亚马逊", "market": "US"},
+            {"symbol": "META", "name": "Meta", "market": "US"},
+            {"symbol": "NVDA", "name": "英伟达", "market": "US"},
+            {"symbol": "SPY", "name": "SPDR标普500ETF", "market": "US"},
+            {"symbol": "QQQ", "name": "纳斯达克100ETF", "market": "US"},
+            {"symbol": "IWM", "name": "罗素2000ETF", "market": "US"},
+            {"symbol": "00700", "name": "腾讯控股", "market": "HK"},
+            {"symbol": "09988", "name": "阿里巴巴", "market": "HK"},
+            {"symbol": "03690", "name": "美团", "market": "HK"}
+        ]
+
+        return jsonify({
+            "success": True,
+            "data": underlyings,
+            "timestamp": datetime.now().isoformat()
+        })
+
+    except Exception as e:
+        log.error(f"获取期权标的列表失败: {e}")
+        return jsonify({
+            "success": False,
+            "error": str(e),
+            "timestamp": datetime.now().isoformat()
+        }), 500
+
+
+@app.route('/api/options/<underlying>/expiry-dates', methods=['GET'])
+def get_option_expiry_dates(underlying):
+    """获取期权到期日列表"""
+    try:
+        # 检查富途连接
+        if not futu_client or not futu_client.is_connected():
+            return jsonify({
+                "success": False,
+                "error": "富途OpenD未连接，请确保富途OpenD正在运行并连接到127.0.0.1:11111",
+                "timestamp": datetime.now().isoformat()
+            }), 503
+
+        # 获取市场参数
+        market_param = request.args.get('market', 'US').upper()
+        from src.types import TradingMarket
+        market = TradingMarket.US if market_param == 'US' else TradingMarket.HK
+
+        # 获取期权到期日
+        expiry_dates = futu_client.get_option_expiry_dates(underlying, market)
+
+        return jsonify({
+            "success": True,
+            "data": expiry_dates,
+            "timestamp": datetime.now().isoformat()
+        })
+
+    except Exception as e:
+        log.error(f"获取期权到期日失败: {e}")
+        return jsonify({
+            "success": False,
+            "error": str(e),
+            "timestamp": datetime.now().isoformat()
+        }), 500
+
+
+@app.route('/api/options/<underlying>/contracts', methods=['GET'])
+def get_option_contracts(underlying):
+    """获取期权合约列表"""
+    try:
+        # 检查富途连接
+        if not futu_client or not futu_client.is_connected():
+            return jsonify({
+                "success": False,
+                "error": "富途OpenD未连接，请确保富途OpenD正在运行并连接到127.0.0.1:11111",
+                "timestamp": datetime.now().isoformat()
+            }), 503
+
+        # 获取参数
+        market_param = request.args.get('market', 'US').upper()
+        expiry_date = request.args.get('expiry_date')
+
+        from src.types import TradingMarket
+        market = TradingMarket.US if market_param == 'US' else TradingMarket.HK
+
+        # 获取期权合约
+        contracts = futu_client.get_all_option_contracts(underlying, market, expiry_date)
+
+        return jsonify({
+            "success": True,
+            "data": contracts,
+            "timestamp": datetime.now().isoformat()
+        })
+
+    except Exception as e:
+        log.error(f"获取期权合约失败: {e}")
         return jsonify({
             "success": False,
             "error": str(e),
