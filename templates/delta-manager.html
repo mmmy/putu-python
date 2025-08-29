@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Delta管理 - 富途牛牛期权交易系统{% endblock %}
+
+{% block subtitle %}期权Delta风险管理面板{% endblock %}
+
+{% block content %}
+{% if futu_connected %}
+<!-- 账户选择器 -->
+<div class="account-selector">
+    <select id="accountSelect">
+        <option value="">选择账户...</option>
+    </select>
+    <button class="refresh-btn" onclick="refreshData()">🔄 刷新</button>
+</div>
+
+<!-- Delta概览 -->
+<div id="deltaOverview" style="display: none;">
+    <div class="cards">
+        <div class="card">
+            <h3>📊 Delta概览</h3>
+            <div class="info-grid" id="deltaOverviewInfo">
+                <div class="loading">加载中...</div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>⚖️ 风险指标</h3>
+            <div class="info-grid" id="riskMetrics">
+                <div class="loading">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delta持仓分析 -->
+    <div class="table-container">
+        <div class="table-header">
+            <h3>🎯 Delta持仓分析</h3>
+            <div class="filter-controls">
+                <select id="underlyingFilter">
+                    <option value="">所有标的</option>
+                </select>
+                <select id="optionTypeFilter">
+                    <option value="">所有类型</option>
+                    <option value="CALL">看涨期权</option>
+                    <option value="PUT">看跌期权</option>
+                </select>
+            </div>
+        </div>
+        <div id="deltaPositionsTable">
+            <div class="loading">加载中...</div>
+        </div>
+    </div>
+
+    <!-- Delta对冲建议 -->
+    <div class="table-container">
+        <div class="table-header">
+            <h3>🛡️ Delta对冲建议</h3>
+        </div>
+        <div id="deltaHedgeTable">
+            <div class="loading">加载中...</div>
+        </div>
+    </div>
+
+    <!-- Delta历史图表 -->
+    <div class="table-container">
+        <div class="table-header">
+            <h3>📈 Delta历史趋势</h3>
+            <div class="filter-controls">
+                <select id="timeRangeFilter">
+                    <option value="1d">1天</option>
+                    <option value="3d">3天</option>
+                    <option value="1w" selected>1周</option>
+                    <option value="1m">1月</option>
+                </select>
+            </div>
+        </div>
+        <div id="deltaChartContainer">
+            <div class="chart-placeholder">
+                <p>📊 Delta历史图表</p>
+                <p>显示账户总Delta值随时间的变化趋势</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="warning">
+    <h3>⚠️ 富途OpenD未连接</h3>
+    <p>Delta管理功能需要富途OpenD连接才能获取实时数据。要使用Delta管理功能，请：</p>
+    <ol>
+        <li>启动富途牛牛客户端并登录</li>
+        <li>启动富途OpenD程序</li>
+        <li>确保OpenD在127.0.0.1:11111端口运行</li>
+        <li>重新启动本系统</li>
+    </ol>
+</div>
+
+<div class="info">
+    <h3>🎯 Delta管理功能</h3>
+    <p>Delta管理面板提供以下功能：</p>
+    <ul>
+        <li><strong>Delta概览</strong> - 账户总Delta值、净Delta暴露</li>
+        <li><strong>风险指标</strong> - Delta风险度量、VaR计算</li>
+        <li><strong>持仓分析</strong> - 按标的、期权类型分析Delta分布</li>
+        <li><strong>对冲建议</strong> - 自动生成Delta中性对冲策略</li>
+        <li><strong>历史趋势</strong> - Delta值历史变化图表</li>
+    </ul>
+</div>
+
+<div class="info">
+    <h3>📚 Delta知识</h3>
+    <ul>
+        <li><strong>Delta定义</strong> - 期权价格对标的价格变化的敏感度</li>
+        <li><strong>看涨期权</strong> - Delta值为正(0到1之间)</li>
+        <li><strong>看跌期权</strong> - Delta值为负(-1到0之间)</li>
+        <li><strong>Delta中性</strong> - 总Delta接近0，对标的价格变化不敏感</li>
+        <li><strong>Delta对冲</strong> - 通过买卖标的或期权来调整总Delta</li>
+    </ul>
+</div>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/delta-manager.js') }}"></script>
+{% endblock %}

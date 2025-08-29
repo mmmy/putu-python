@@ -135,16 +135,16 @@ class WebhookSignalPayload:
     """TradingView Webhook信号载荷"""
     accountName: str                    # 账户名
     side: str                          # 交易方向: buy/sell
-    exchange: str                      # 交易所名称
-    period: str                        # K线周期
-    marketPosition: str                # 当前市场仓位: long/short/flat
-    prevMarketPosition: str            # 之前的市场仓位
     symbol: str                        # 交易对符号
-    price: str                         # 当前价格
-    timestamp: str                     # 时间戳
     size: str                          # 订单数量/合约数
-    positionSize: str                  # 当前仓位大小
-    id: str                           # 策略订单ID
+    exchange: Optional[str] = None     # 交易所名称
+    period: Optional[str] = None       # K线周期
+    marketPosition: Optional[str] = None # 当前市场仓位: long/short/flat
+    prevMarketPosition: Optional[str] = None # 之前的市场仓位
+    price: Optional[str] = None        # 当前价格
+    timestamp: Optional[str] = None    # 时间戳
+    positionSize: Optional[str] = None # 当前仓位大小
+    id: Optional[str] = None          # 策略订单ID
     tv_id: Optional[int] = None        # TradingView信号ID
     alertMessage: Optional[str] = None # 警报消息
     comment: Optional[str] = None      # 注释

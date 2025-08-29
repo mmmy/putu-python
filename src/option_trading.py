@@ -86,8 +86,8 @@ class OptionTradingService:
         
         # 确定交易动作
         action = determine_trading_action(
-            payload.marketPosition,
-            payload.prevMarketPosition,
+            payload.marketPosition or "flat",
+            payload.prevMarketPosition or "flat",
             payload.side,
             payload.comment
         )

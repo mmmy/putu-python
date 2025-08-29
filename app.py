@@ -86,6 +86,15 @@ def options_page():
     return render_template('options.html', futu_connected=futu_connected)
 
 
+@app.route('/delta-manager', methods=['GET'])
+def delta_manager_page():
+    """Delta管理页面"""
+    # 检查富途连接状态
+    futu_connected = futu_client and futu_client.is_connected()
+
+    return render_template('delta-manager.html', futu_connected=futu_connected)
+
+
 @app.route('/', methods=['GET'])
 def index():
     """主页 - 账户信息页面"""
@@ -566,6 +575,123 @@ def get_option_contracts(underlying):
 
     except Exception as e:
         log.error(f"获取期权合约失败: {e}")
+        return jsonify({
+            "success": False,
+            "error": str(e),
+            "timestamp": datetime.now().isoformat()
+        }), 500
+
+
+@app.route('/api/account/<account_name>/delta-overview', methods=['GET'])
+def get_account_delta_overview(account_name):
+    """获取账户Delta概览"""
+    try:
+        # 验证账户
+        account = config_manager.get_account_by_name(account_name)
+        if not account:
+            return jsonify({
+                "success": False,
+                "error": f"账户不存在: {account_name}",
+                "timestamp": datetime.now().isoformat()
+            }), 404
+
+        # 检查富途连接
+        if not futu_client or not futu_client.is_connected():
+            return jsonify({
+                "success": False,
+                "error": "富途OpenD未连接，请确保富途OpenD正在运行并连接到127.0.0.1:11111",
+                "timestamp": datetime.now().isoformat()
+            }), 503
+
+        # 获取Delta概览数据
+        delta_overview = futu_client.get_delta_overview(account)
+
+        return jsonify({
+            "success": True,
+            "data": delta_overview,
+            "timestamp": datetime.now().isoformat()
+        })
+
+    except Exception as e:
+        log.error(f"获取Delta概览失败: {e}")
+        return jsonify({
+            "success": False,
+            "error": str(e),
+            "timestamp": datetime.now().isoformat()
+        }), 500
+
+
+@app.route('/api/account/<account_name>/delta-positions', methods=['GET'])
+def get_account_delta_positions(account_name):
+    """获取账户Delta持仓"""
+    try:
+        # 验证账户
+        account = config_manager.get_account_by_name(account_name)
+        if not account:
+            return jsonify({
+                "success": False,
+                "error": f"账户不存在: {account_name}",
+                "timestamp": datetime.now().isoformat()
+            }), 404
+
+        # 检查富途连接
+        if not futu_client or not futu_client.is_connected():
+            return jsonify({
+                "success": False,
+                "error": "富途OpenD未连接，请确保富途OpenD正在运行并连接到127.0.0.1:11111",
+                "timestamp": datetime.now().isoformat()
+            }), 503
+
+        # 获取Delta持仓数据
+        delta_positions = futu_client.get_delta_positions(account)
+
+        return jsonify({
+            "success": True,
+            "data": delta_positions,
+            "timestamp": datetime.now().isoformat()
+        })
+
+    except Exception as e:
+        log.error(f"获取Delta持仓失败: {e}")
+        return jsonify({
+            "success": False,
+            "error": str(e),
+            "timestamp": datetime.now().isoformat()
+        }), 500
+
+
+@app.route('/api/account/<account_name>/delta-hedge', methods=['GET'])
+def get_account_delta_hedge(account_name):
+    """获取账户Delta对冲建议"""
+    try:
+        # 验证账户
+        account = config_manager.get_account_by_name(account_name)
+        if not account:
+            return jsonify({
+                "success": False,
+                "error": f"账户不存在: {account_name}",
+                "timestamp": datetime.now().isoformat()
+            }), 404
+
+        # 检查富途连接
+        if not futu_client or not futu_client.is_connected():
+            return jsonify({
+                "success": False,
+                "error": "富途OpenD未连接，请确保富途OpenD正在运行并连接到127.0.0.1:11111",
+                "timestamp": datetime.now().isoformat()
+            }), 503
+
+        # 获取Delta对冲建议
+        delta_hedge = futu_client.get_delta_hedge_suggestions(account)
+
+        return jsonify({
+            "success": True,
+            "data": delta_hedge,
+            "timestamp": datetime.now().isoformat()
+        })
+
+    except Exception as e:
+        log.error(f"获取Delta对冲建议失败: {e}")
         return jsonify({
             "success": False,
             "error": str(e),

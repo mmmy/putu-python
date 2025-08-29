@@ -1,0 +1,13 @@
+{
+  "accountName": "demo_account",
+  "side": "buy",
+  "symbol": "AAPL",
+  "size": "1",
+  "marketPosition": "long",
+  "prevMarketPosition": "flat",
+  "delta1": 0.3,
+  "delta2": 0.6,
+  "n": 3,
+  "qtyType": "fixed",
+  "comment": "Test long position open"
+}

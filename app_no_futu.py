@@ -131,6 +131,15 @@ def options_page():
     return render_template('options.html', futu_connected=futu_connected)
 
 
+@app.route('/delta-manager', methods=['GET'])
+def delta_manager_page():
+    """Delta管理页面"""
+    # 无富途连接模式
+    futu_connected = False
+
+    return render_template('delta-manager.html', futu_connected=futu_connected)
+
+
 @app.route('/api/trading-accounts', methods=['GET'])
 def get_trading_accounts():
     """获取富途交易业务账户列表（无富途连接版本）"""
@@ -211,6 +220,39 @@ def internal_error(error):
         "error": "服务器内部错误",
         "timestamp": datetime.now().isoformat()
     }), 500
+
+
+@app.route('/api/account/<account_name>/delta-overview', methods=['GET'])
+def get_account_delta_overview(account_name):
+    """获取账户Delta概览（无富途连接版本）"""
+    return jsonify({
+        "success": False,
+        "error": "富途OpenD未连接，无法获取Delta概览",
+        "message": "请启动富途OpenD并重新运行完整版本的应用程序",
+        "timestamp": datetime.now().isoformat()
+    }), 503
+
+
+@app.route('/api/account/<account_name>/delta-positions', methods=['GET'])
+def get_account_delta_positions(account_name):
+    """获取账户Delta持仓（无富途连接版本）"""
+    return jsonify({
+        "success": False,
+        "error": "富途OpenD未连接，无法获取Delta持仓",
+        "message": "请启动富途OpenD并重新运行完整版本的应用程序",
+        "timestamp": datetime.now().isoformat()
+    }), 503
+
+
+@app.route('/api/account/<account_name>/delta-hedge', methods=['GET'])
+def get_account_delta_hedge(account_name):
+    """获取账户Delta对冲建议（无富途连接版本）"""
+    return jsonify({
+        "success": False,
+        "error": "富途OpenD未连接，无法获取Delta对冲建议",
+        "message": "请启动富途OpenD并重新运行完整版本的应用程序",
+        "timestamp": datetime.now().isoformat()
+    }), 503
 
 
 if __name__ == "__main__":

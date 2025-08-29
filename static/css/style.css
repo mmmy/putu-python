@@ -390,3 +390,128 @@ th {
         padding: 8px 4px;
     }
 }
+
+/* Delta管理页面特有样式 */
+.chart-placeholder {
+    padding: 40px 20px;
+    text-align: center;
+    background: #f8f9fa;
+    border: 2px dashed #dee2e6;
+    border-radius: 8px;
+    color: #6c757d;
+    margin: 20px 0;
+}
+
+.chart-placeholder p {
+    margin: 10px 0;
+}
+
+.recommendation {
+    font-size: 12px;
+    color: #495057;
+    max-width: 200px;
+    word-wrap: break-word;
+}
+
+.greeks {
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+}
+
+.delta-positive {
+    color: #28a745;
+}
+
+.delta-negative {
+    color: #dc3545;
+}
+
+.delta-neutral {
+    color: #6c757d;
+}
+
+.risk-low {
+    color: #28a745;
+    background-color: #d4edda;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+.risk-medium {
+    color: #856404;
+    background-color: #fff3cd;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+.risk-high {
+    color: #721c24;
+    background-color: #f8d7da;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+.hedge-action-buy {
+    color: #28a745;
+    font-weight: bold;
+}
+
+.hedge-action-sell {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+/* Delta概览卡片特殊样式 */
+.delta-overview-card .info-value {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.delta-overview-card .info-value.positive {
+    color: #28a745;
+}
+
+.delta-overview-card .info-value.negative {
+    color: #dc3545;
+}
+
+.delta-overview-card .info-value.warning {
+    color: #ffc107;
+}
+
+/* 筛选控件样式 */
+.filter-controls {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.filter-controls select {
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 13px;
+    background: white;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+    .filter-controls {
+        flex-direction: column;
+        gap: 10px;
+        align-items: stretch;
+    }
+
+    .recommendation {
+        max-width: 150px;
+        font-size: 11px;
+    }
+
+    .chart-placeholder {
+        padding: 20px 10px;
+    }
+}

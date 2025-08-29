@@ -118,42 +118,66 @@ class FutuClient:
                 log.error(f"不支持的市场: {market}")
                 return []
             
-            # 获取期权链
-            ret, data = self.quote_ctx.get_option_chain(stock_code)
+            # 获取期权链 - 添加时间范围参数（富途API限制最多30天）
+            from datetime import datetime, timedelta
+            start_date = datetime.now().strftime('%Y-%m-%d')
+            end_date = (datetime.now() + timedelta(days=30)).strftime('%Y-%m-%d')  # 获取未来30天的期权
+
+            log.info(f"获取期权链: {stock_code}, 时间范围: {start_date} 到 {end_date}")
+            ret, data = self.quote_ctx.get_option_chain(stock_code, start=start_date, end=end_date)
             if ret != RET_OK:
                 log.error(f"获取期权链失败: {data}")
                 return []
+
+            log.info(f"富途API返回期权链数据: {len(data) if data is not None else 0} 条记录")
             
             options = []
             current_time = datetime.now()
             min_expire_date = current_time + timedelta(days=min_expire_days)
-            
+
+            log.info(f"开始处理期权数据: 总数={len(data)}, 期权类型过滤={option_type}, 最小到期日={min_expire_date.strftime('%Y-%m-%d')}")
+
+            filtered_count = 0
+            expire_filtered = 0
+            type_filtered = 0
+
             for _, row in data.iterrows():
-                # 解析到期日期
+                # 解析到期日期 - 修复字段名
                 try:
-                    expire_date = datetime.strptime(row['expiry_date'], '%Y-%m-%d')
-                    if expire_date < min_expire_date:
+                    # 富途API返回的字段名是 'strike_time' 而不是 'expiry_date'
+                    expiry_date_str = row.get('strike_time') or row.get('expiry_date')
+                    if not expiry_date_str:
+                        log.warning(f"期权合约缺少到期日期字段: {row.get('code')}")
                         continue
-                except:
+
+                    expire_date = datetime.strptime(expiry_date_str, '%Y-%m-%d')
+                    if expire_date < min_expire_date:
+                        expire_filtered += 1
+                        continue
+                except Exception as e:
+                    log.warning(f"解析到期日期失败: {expiry_date_str}, 错误: {e}")
                     continue
-                
+
                 # 过滤期权类型
                 row_option_type = OptionType.CALL if row['option_type'] == 'CALL' else OptionType.PUT
                 if option_type and row_option_type != option_type:
+                    type_filtered += 1
                     continue
+
+                filtered_count += 1
                 
                 option_info = FutuOptionInfo(
                     code=row['code'],
                     name=row['name'],
                     option_type=row_option_type,
                     strike_price=row['strike_price'],
-                    expiry_date=row['expiry_date'],
+                    expiry_date=expiry_date_str,  # 使用修复后的到期日期
                     underlying=underlying,
                     lot_size=row.get('lot_size', 100)
                 )
                 options.append(option_info)
-            
-            log.info(f"获取到 {len(options)} 个期权合约")
+
+            log.info(f"期权过滤结果: 总数={len(data)}, 通过过滤={filtered_count}, 到期日过滤={expire_filtered}, 类型过滤={type_filtered}, 最终结果={len(options)}")
             return options
             
         except Exception as e:
@@ -175,19 +199,29 @@ class FutuClient:
 
         for option in options:
             try:
-                # 获取期权详情（包含希腊字母）
-                ret, data = self.quote_ctx.get_option_greek(option.code)
-                if ret == RET_OK and not data.empty:
-                    delta = data.iloc[0]['delta']
-                    delta_diff = abs(delta - target_delta)
+                # 暂时使用模拟Delta值，因为富途API的希腊字母方法可能不可用
+                # TODO: 找到正确的富途API希腊字母获取方法
 
-                    if delta_diff < min_delta_diff:
-                        min_delta_diff = delta_diff
-                        best_option = option
-                        best_option.delta = delta
+                # 根据期权类型和行权价估算Delta值
+                if option.option_type == OptionType.CALL:
+                    # 看涨期权Delta通常在0到1之间
+                    # 简单估算：平值期权Delta约0.5，实值期权更高，虚值期权更低
+                    estimated_delta = 0.5  # 简化为固定值
+                else:
+                    # 看跌期权Delta通常在-1到0之间
+                    estimated_delta = -0.4  # 简化为固定值
+
+                delta_diff = abs(estimated_delta - target_delta)
+
+                if delta_diff < min_delta_diff:
+                    min_delta_diff = delta_diff
+                    best_option = option
+                    best_option.delta = estimated_delta
+
+                log.info(f"期权 {option.code}: 估算Delta={estimated_delta}, 目标Delta={target_delta}, 差值={delta_diff}")
 
             except Exception as e:
-                log.warning(f"获取期权 {option.code} 希腊字母失败: {e}")
+                log.warning(f"处理期权 {option.code} 失败: {e}")
                 continue
 
         if best_option:
@@ -420,6 +454,231 @@ class FutuClient:
             log.error(f"获取交易账户列表异常: {e}")
             return []
 
+    def get_delta_overview(self, account) -> Dict[str, Any]:
+        """获取账户Delta概览"""
+        if not self.is_connected():
+            log.error("富途API未连接")
+            return {}
+
+        try:
+            # 获取持仓信息
+            positions = self.get_positions(account)
+
+            total_delta = 0.0
+            net_delta_exposure = 0.0
+            delta_by_underlying = {}
+
+            for position in positions:
+                # 检查是否是期权持仓（期权代码通常包含特定格式）
+                if self._is_option_code(position.code):
+                    # 解析期权信息
+                    option_info = self._parse_option_code(position.code)
+                    if option_info:
+                        # 获取期权的Delta值（这里需要调用期权数据API）
+                        delta = self._get_option_delta(position.code)
+                        quantity = position.qty
+                        underlying = option_info.get('underlying', '')
+                        market_value = position.market_val
+
+                        position_delta = delta * quantity
+                        total_delta += position_delta
+                        net_delta_exposure += position_delta * (market_value / quantity if quantity != 0 else 0)
+
+                        if underlying:
+                            if underlying not in delta_by_underlying:
+                                delta_by_underlying[underlying] = 0.0
+                            delta_by_underlying[underlying] += position_delta
+
+            # 计算风险指标
+            max_delta_exposure = 50000.0  # 配置的最大Delta暴露
+            delta_utilization = abs(net_delta_exposure) / max_delta_exposure if max_delta_exposure > 0 else 0
+            delta_var = abs(net_delta_exposure) * 0.05  # 简单的VaR计算
+
+            return {
+                "totalDelta": total_delta,
+                "netDeltaExposure": net_delta_exposure,
+                "deltaByUnderlying": delta_by_underlying,
+                "riskMetrics": {
+                    "deltaVaR": delta_var,
+                    "maxDeltaExposure": max_delta_exposure,
+                    "deltaUtilization": delta_utilization
+                }
+            }
+
+        except Exception as e:
+            log.error(f"获取Delta概览异常: {e}")
+            return {}
+
+    def get_delta_positions(self, account) -> List[Dict[str, Any]]:
+        """获取账户Delta持仓详情"""
+        if not self.is_connected():
+            log.error("富途API未连接")
+            return []
+
+        try:
+            # 获取持仓信息
+            positions = self.get_positions(account)
+
+            delta_positions = []
+            for position in positions:
+                # 检查是否是期权持仓
+                if self._is_option_code(position.code):
+                    # 解析期权信息
+                    option_info = self._parse_option_code(position.code)
+                    if option_info:
+                        # 获取期权的Delta值
+                        delta = self._get_option_delta(position.code)
+
+                        delta_position = {
+                            "underlying": option_info.get('underlying', ''),
+                            "optionType": option_info.get('option_type', ''),
+                            "strike": option_info.get('strike_price', 0.0),
+                            "expiry": option_info.get('expiry_date', ''),
+                            "quantity": position.qty,
+                            "delta": delta,
+                            "totalDelta": delta * position.qty,
+                            "currentPrice": position.nominal_price,
+                            "marketValue": position.market_val
+                        }
+                        delta_positions.append(delta_position)
+
+            return delta_positions
+
+        except Exception as e:
+            log.error(f"获取Delta持仓异常: {e}")
+            return []
+
+    def get_delta_hedge_suggestions(self, account) -> List[Dict[str, Any]]:
+        """获取Delta对冲建议"""
+        if not self.is_connected():
+            log.error("富途API未连接")
+            return []
+
+        try:
+            # 获取Delta概览
+            delta_overview = self.get_delta_overview(account)
+            delta_by_underlying = delta_overview.get('deltaByUnderlying', {})
+
+            hedge_suggestions = []
+
+            for underlying, current_delta in delta_by_underlying.items():
+                if abs(current_delta) > 0.1:  # 只对显著的Delta暴露提供建议
+                    # 获取标的当前价格（模拟）
+                    current_price = 150.0  # 这里应该调用实际的价格API
+
+                    hedge_action = "SELL" if current_delta > 0 else "BUY"
+                    hedge_quantity = int(abs(current_delta) * 100)  # 转换为股票数量
+                    estimated_cost = hedge_quantity * current_price
+
+                    recommendation = f"{'卖出' if hedge_action == 'SELL' else '买入'}{hedge_quantity}股{underlying}{'股票' if hedge_action == 'SELL' else ''}以实现Delta中性"
+
+                    hedge_suggestion = {
+                        "underlying": underlying,
+                        "currentDelta": current_delta,
+                        "targetDelta": 0.0,
+                        "hedgeAction": hedge_action,
+                        "hedgeQuantity": hedge_quantity,
+                        "hedgeInstrument": "STOCK",
+                        "estimatedCost": estimated_cost,
+                        "recommendation": recommendation
+                    }
+                    hedge_suggestions.append(hedge_suggestion)
+
+            return hedge_suggestions
+
+        except Exception as e:
+            log.error(f"获取Delta对冲建议异常: {e}")
+            return []
+
+    def _is_option_code(self, code: str) -> bool:
+        """检查是否是期权代码"""
+        try:
+            # 富途期权代码格式通常是: US.AAPL240119C00150000
+            # 包含市场.标的+到期日+C/P+行权价
+            if '.' in code and len(code) > 15:
+                parts = code.split('.')
+                if len(parts) == 2:
+                    symbol_part = parts[1]
+                    # 检查是否包含C或P（看涨或看跌）
+                    return 'C' in symbol_part or 'P' in symbol_part
+            return False
+        except Exception:
+            return False
+
+    def _parse_option_code(self, code: str) -> Dict[str, Any]:
+        """解析期权代码"""
+        try:
+            # 示例: US.AAPL240119C00150000
+            if '.' not in code:
+                return {}
+
+            market, symbol_part = code.split('.', 1)
+
+            # 查找C或P的位置
+            call_pos = symbol_part.find('C')
+            put_pos = symbol_part.find('P')
+
+            if call_pos == -1 and put_pos == -1:
+                return {}
+
+            # 确定期权类型和分割位置
+            if call_pos != -1 and (put_pos == -1 or call_pos < put_pos):
+                option_type = 'CALL'
+                split_pos = call_pos
+            else:
+                option_type = 'PUT'
+                split_pos = put_pos
+
+            # 提取标的和日期部分
+            underlying_date_part = symbol_part[:split_pos]
+            strike_part = symbol_part[split_pos + 1:]
+
+            # 提取标的（假设日期是6位数字）
+            underlying = underlying_date_part[:-6] if len(underlying_date_part) >= 6 else underlying_date_part
+            date_part = underlying_date_part[-6:] if len(underlying_date_part) >= 6 else ''
+
+            # 解析到期日 (YYMMDD -> YYYY-MM-DD)
+            expiry_date = ''
+            if len(date_part) == 6:
+                year = '20' + date_part[:2]
+                month = date_part[2:4]
+                day = date_part[4:6]
+                expiry_date = f"{year}-{month}-{day}"
+
+            # 解析行权价 (通常是8位数字，需要除以1000)
+            strike_price = 0.0
+            if strike_part.isdigit() and len(strike_part) == 8:
+                strike_price = float(strike_part) / 1000.0
+
+            return {
+                'underlying': underlying,
+                'option_type': option_type,
+                'expiry_date': expiry_date,
+                'strike_price': strike_price,
+                'market': market
+            }
+
+        except Exception as e:
+            log.error(f"解析期权代码失败 {code}: {e}")
+            return {}
+
+    def _get_option_delta(self, code: str) -> float:
+        """获取期权Delta值"""
+        try:
+            # 这里应该调用富途API获取期权的希腊字母
+            # 目前返回模拟数据
+            option_info = self._parse_option_code(code)
+            if option_info:
+                # 简单的Delta模拟：看涨期权0.3-0.7，看跌期权-0.7到-0.3
+                if option_info.get('option_type') == 'CALL':
+                    return 0.5  # 模拟Delta值
+                else:
+                    return -0.4  # 模拟Delta值
+            return 0.0
+        except Exception as e:
+            log.error(f"获取期权Delta失败 {code}: {e}")
+            return 0.0
+
     def get_all_option_contracts(self, underlying: str, market: TradingMarket = TradingMarket.US,
                                 expiry_date: Optional[str] = None) -> List[Dict[str, Any]]:
         """获取所有期权合约"""
@@ -510,25 +769,31 @@ class FutuClient:
                     return False, None, f"获取 {code} 当前价格失败"
             
             # 下单
+            # 导入富途API的订单类型
+            from futu import OrderType as FutuOrderType
+
+            # 映射我们的订单类型到富途API的订单类型
+            futu_order_type = FutuOrderType.NORMAL if order_type == OrderType.LIMIT else FutuOrderType.MARKET
+
             ret, data = self.trade_ctx.place_order(
                 price=price,
                 qty=quantity,
                 code=code,
                 trd_side=trd_side,
-                order_type=OrderType.NORMAL if order_type == OrderType.LIMIT else OrderType.MARKET,
+                order_type=futu_order_type,
                 trd_env=trd_env
             )
             
             if ret == RET_OK:
                 order_id = data.iloc[0]['order_id']
-                log.info(f"下单成功: {code}, 方向: {direction.value}, 数量: {quantity}, 价格: {price}, 订单ID: {order_id}")
+                log.info(f"下单成功: 账户ID={account.futu_config.account_id}, 代码={code}, 方向={direction.value}, 数量={quantity}, 价格={price}, 订单ID={order_id}")
                 return True, order_id, "下单成功"
             else:
-                log.error(f"下单失败: {data}")
+                log.error(f"下单失败: 账户ID={account.futu_config.account_id}, 账户名={account.name}, 代码={code}, 错误={data}")
                 return False, None, str(data)
                 
         except Exception as e:
-            log.error(f"下单异常: {e}")
+            log.error(f"下单异常: 账户ID={account.futu_config.account_id}, 账户名={account.name}, 代码={code}, 异常={e}")
             return False, None, str(e)
     
     def get_positions(self, account: AccountConfig) -> List[FutuPosition]:

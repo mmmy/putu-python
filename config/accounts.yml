@@ -12,7 +12,7 @@ accounts:
       # 交易环境：REAL（真实）或 SIMULATE（模拟）
       trade_env: "SIMULATE"  # 建议先用模拟环境测试
       # 交易市场：HK（港股）、US（美股）
-      trade_market: "US"
+      trade_market: "HK"
       # 交易密码MD5（用于解锁交易）
       trade_pwd_md5: ""  # 模拟账户可以为空
     # 企业微信通知配置（可选）
@@ -29,11 +29,11 @@ accounts:
     # 富途账户配置
     futu_config:
       # 富途账户ID（综合账户-证券）
-      account_id: "3008403"
+      account_id: "281756478907122153"
       # 交易环境：REAL（真实）或 SIMULATE（模拟）
-      trade_env: "SIMULATE"  # 建议先用模拟环境测试
+      trade_env: "REAL"  # 建议先用模拟环境测试
       # 交易市场：HK（港股）、US（美股）
-      trade_market: "US"
+      trade_market: "HK"
       # 交易密码MD5（用于解锁交易）
       trade_pwd_md5: ""
     # 企业微信通知配置（可选）

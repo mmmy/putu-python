@@ -16,6 +16,7 @@
             <div class="nav">
                 <a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">📈 账户信息</a>
                 <a href="{{ url_for('options_page') }}" class="{% if request.endpoint == 'options_page' %}active{% endif %}">📊 期权品种</a>
+                <a href="{{ url_for('delta_manager_page') }}" class="{% if request.endpoint == 'delta_manager_page' %}active{% endif %}">🎯 Delta管理</a>
             </div>
         </div>
 
